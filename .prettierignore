@@ -1,0 +1,7 @@
+dist
+node_modules
+demo/node_modules
+demo/.next
+package-lock.json
+coverage
+*.min.js

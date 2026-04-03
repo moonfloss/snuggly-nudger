@@ -1,0 +1,91 @@
+{
+  "name": "snuggly-nudger",
+  "version": "0.1.0",
+  "description": "Reusable client and server utilities for update notifications and in-app feedback reporting.",
+  "license": "MIT",
+  "author": "moonfloss",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moonfloss/snuggly-nudger.git"
+  },
+  "homepage": "https://github.com/moonfloss/snuggly-nudger",
+  "bugs": {
+    "url": "https://github.com/moonfloss/snuggly-nudger/issues"
+  },
+  "keywords": [
+    "feedback",
+    "bug-report",
+    "release-notifications",
+    "vercel",
+    "nextjs",
+    "react"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
+    },
+    "./client/useVersionPoll": {
+      "types": "./dist/client/useVersionPoll.d.ts",
+      "import": "./dist/client/useVersionPoll.js"
+    },
+    "./client/UpdateAvailableToast": {
+      "types": "./dist/client/UpdateAvailableToast.d.ts",
+      "import": "./dist/client/UpdateAvailableToast.js"
+    },
+    "./client/FeedbackModal": {
+      "types": "./dist/client/FeedbackModal.d.ts",
+      "import": "./dist/client/FeedbackModal.js"
+    },
+    "./client/ModalCloseButton": {
+      "types": "./dist/client/ModalCloseButton.d.ts",
+      "import": "./dist/client/ModalCloseButton.js"
+    },
+    "./client/useIsMobile": {
+      "types": "./dist/client/useIsMobile.d.ts",
+      "import": "./dist/client/useIsMobile.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    }
+  },
+  "scripts": {
+    "build": "npm run clean && tsc",
+    "clean": "rm -rf dist",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "size-limit": "npm run build && size-limit",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@size-limit/file": "^11.2.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^24.5.2",
+    "@types/react": "^19.1.13",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "jsdom": "^29.0.1",
+    "prettier": "^3.8.1",
+    "size-limit": "^11.2.0",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.58.0",
+    "vitest": "^4.1.2"
+  }
+}

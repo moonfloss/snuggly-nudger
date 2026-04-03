@@ -1,0 +1,17 @@
+[
+  {
+    "name": "client barrel",
+    "path": "dist/client/index.js",
+    "limit": "2 KB"
+  },
+  {
+    "name": "useVersionPoll",
+    "path": "dist/client/useVersionPoll.js",
+    "limit": "8 KB"
+  },
+  {
+    "name": "FeedbackModal",
+    "path": "dist/client/FeedbackModal.js",
+    "limit": "20 KB"
+  }
+]
