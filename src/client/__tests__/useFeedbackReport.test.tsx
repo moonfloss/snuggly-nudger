@@ -24,8 +24,16 @@ function Harness({
         checked={fr.type === 'feedback'}
         onChange={() => fr.setType('feedback')}
       />
-      <textarea aria-label="Message" value={fr.message} onChange={(e) => fr.setMessage(e.target.value)} />
-      <button type="button" disabled={fr.submitting || !fr.canSubmit} onClick={() => void fr.submit()}>
+      <textarea
+        aria-label="Message"
+        value={fr.message}
+        onChange={(e) => fr.setMessage(e.target.value)}
+      />
+      <button
+        type="button"
+        disabled={fr.submitting || !fr.canSubmit}
+        onClick={() => void fr.submit()}
+      >
         Send report
       </button>
       <button type="button" onClick={fr.togglePreview}>

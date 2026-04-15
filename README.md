@@ -163,7 +163,13 @@ import { useFeedbackReport } from 'snuggly-nudger/client/useFeedbackReport';
 
 declare const __APP_VERSION__: string;
 
-export function MyFeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function MyFeedbackDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
   const fr = useFeedbackReport({
     version: __APP_VERSION__,
     appMetadata: { route: typeof window !== 'undefined' ? window.location.pathname : '' },
@@ -175,18 +181,23 @@ export function MyFeedbackDialog({ open, onOpenChange }: { open: boolean; onOpen
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={fr.titleId}>
       <h2 id={fr.titleId}>Send report</h2>
-      <select
-        value={fr.type}
-        onChange={(e) => fr.setType(e.target.value as FeedbackReportType)}
-      >
+      <select value={fr.type} onChange={(e) => fr.setType(e.target.value as FeedbackReportType)}>
         <option value="feedback">Feedback</option>
         <option value="bug">Bug</option>
         <option value="other">Other</option>
       </select>
-      <textarea value={fr.message} onChange={(e) => fr.setMessage(e.target.value)} maxLength={1000} />
+      <textarea
+        value={fr.message}
+        onChange={(e) => fr.setMessage(e.target.value)}
+        maxLength={1000}
+      />
       {fr.hasAppMetadata && (
         <label>
-          <input type="checkbox" checked={fr.includeApp} onChange={(e) => fr.setIncludeApp(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={fr.includeApp}
+            onChange={(e) => fr.setIncludeApp(e.target.checked)}
+          />
           Include app context
         </label>
       )}
@@ -199,10 +210,18 @@ export function MyFeedbackDialog({ open, onOpenChange }: { open: boolean; onOpen
         Browser
       </label>
       <label>
-        <input type="checkbox" checked={fr.includeDevice} onChange={(e) => fr.setIncludeDevice(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={fr.includeDevice}
+          onChange={(e) => fr.setIncludeDevice(e.target.checked)}
+        />
         Device
       </label>
-      <button type="button" disabled={fr.submitting || !fr.canSubmit} onClick={() => void fr.submit()}>
+      <button
+        type="button"
+        disabled={fr.submitting || !fr.canSubmit}
+        onClick={() => void fr.submit()}
+      >
         {fr.submitting ? 'Sending…' : 'Send'}
       </button>
       {fr.statusText && <p role="status">{fr.statusText}</p>}

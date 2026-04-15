@@ -74,10 +74,7 @@ export function FeedbackModal({
           marginBottom: 14,
         }}
       >
-        <span
-          id={titleId}
-          style={{ color: '#00ffcc', fontSize: 14, fontWeight: 'bold' }}
-        >
+        <span id={titleId} style={{ color: '#00ffcc', fontSize: 14, fontWeight: 'bold' }}>
           Send report
         </span>
         <ModalCloseButton onClick={onClose} ariaLabel="Close feedback form" />

@@ -12,7 +12,10 @@ export {
   getDeviceMetadata,
   sanitizeClientInput,
 } from './feedbackReportCore';
-export type { UseVersionPollOptions, UseVersionPollSystemNotificationOptions } from './useVersionPoll';
+export type {
+  UseVersionPollOptions,
+  UseVersionPollSystemNotificationOptions,
+} from './useVersionPoll';
 export type { UpdateAvailableToastProps } from './UpdateAvailableToast';
 export type { FeedbackModalProps } from './FeedbackModal';
 export type { ModalCloseButtonProps } from './ModalCloseButton';

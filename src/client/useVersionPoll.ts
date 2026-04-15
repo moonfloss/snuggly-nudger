@@ -36,8 +36,7 @@ function resolveSystemNotification(
   const o = typeof systemNotification === 'object' ? systemNotification : {};
   return {
     title: o.title ?? 'Update available',
-    body:
-      o.body?.(deployed) ?? `v${deployed} is deployed. Refresh to get the latest.`,
+    body: o.body?.(deployed) ?? `v${deployed} is deployed. Refresh to get the latest.`,
     when: typeof systemNotification === 'object' ? (o.when ?? 'hidden') : 'hidden',
   };
 }
@@ -50,7 +49,11 @@ function maybeShowSystemNotification(
   if (Notification.permission !== 'granted') return;
 
   const { title, body, when } = resolveSystemNotification(systemNotification, deployed);
-  if (when === 'hidden' && typeof document !== 'undefined' && document.visibilityState !== 'hidden') {
+  if (
+    when === 'hidden' &&
+    typeof document !== 'undefined' &&
+    document.visibilityState !== 'hidden'
+  ) {
     return;
   }
 

@@ -40,7 +40,13 @@ export interface UseFeedbackReportResult {
   sanitizedMessage: string;
   canSubmit: boolean;
   remainingChars: number;
-  metadata: { app?: Record<string, unknown>; browser?: Record<string, unknown>; device?: Record<string, unknown> } | undefined;
+  metadata:
+    | {
+        app?: Record<string, unknown>;
+        browser?: Record<string, unknown>;
+        device?: Record<string, unknown>;
+      }
+    | undefined;
   requestBody: Record<string, unknown>;
   previewJson: string;
   hasAppMetadata: boolean;
