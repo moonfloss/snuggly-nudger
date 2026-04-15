@@ -1,6 +1,6 @@
 {
   "name": "snuggly-nudger",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Reusable client and server utilities for update notifications and in-app feedback reporting.",
   "license": "MIT",
   "author": "moonfloss",
@@ -52,6 +52,10 @@
     "./client/useIsMobile": {
       "types": "./dist/client/useIsMobile.d.ts",
       "import": "./dist/client/useIsMobile.js"
+    },
+    "./client/useFeedbackReport": {
+      "types": "./dist/client/useFeedbackReport.d.ts",
+      "import": "./dist/client/useFeedbackReport.js"
     },
     "./server": {
       "types": "./dist/server/index.d.ts",

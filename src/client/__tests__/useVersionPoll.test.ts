@@ -64,6 +64,55 @@ describe('useVersionPoll', () => {
     });
   });
 
+  it('invokes onUpdateAvailable once per deployed version across polls', async () => {
+    const onUpdateAvailable = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ version: '2.0.0' }), { status: 200 }))
+    );
+
+    renderHook(() => useVersionPoll('1.0.0', { pollIntervalMs: 25, onUpdateAvailable }));
+
+    await waitFor(() => {
+      expect(onUpdateAvailable).toHaveBeenCalledTimes(1);
+    });
+    expect(onUpdateAvailable).toHaveBeenCalledWith('2.0.0');
+
+    await waitFor(
+      () => {
+        expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThanOrEqual(3);
+      },
+      { timeout: 4000 }
+    );
+    expect(onUpdateAvailable).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows system notification when document is hidden and permission is granted', async () => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+
+    const NotificationMock = vi.fn();
+    Object.assign(NotificationMock, { permission: 'granted' as NotificationPermission });
+    vi.stubGlobal('Notification', NotificationMock);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ version: '2.0.0' }), { status: 200 }))
+    );
+
+    renderHook(() => useVersionPoll('1.0.0', { pollIntervalMs: 10_000, systemNotification: true }));
+
+    await waitFor(() => {
+      expect(NotificationMock).toHaveBeenCalledTimes(1);
+    });
+    expect(NotificationMock).toHaveBeenCalledWith(
+      'Update available',
+      expect.objectContaining({ body: expect.stringContaining('2.0.0') })
+    );
+  });
+
   it('checks on visibility change', async () => {
     const fetchMock = vi
       .fn()

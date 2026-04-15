@@ -28,21 +28,24 @@ import { useVersionPoll } from 'snuggly-nudger/client/useVersionPoll';
 import { UpdateAvailableToast } from 'snuggly-nudger/client/UpdateAvailableToast';
 ```
 
-Available subpaths: `client/useVersionPoll`, `client/UpdateAvailableToast`, `client/FeedbackModal`, `client/ModalCloseButton`, `client/useIsMobile`.
+Available subpaths: `client/useVersionPoll`, `client/UpdateAvailableToast`, `client/FeedbackModal`, `client/ModalCloseButton`, `client/useIsMobile`, `client/useFeedbackReport`.
 
 ### `snuggly-nudger/client`
 
 - `useVersionPoll(currentVersion, options?)`
 - `UpdateAvailableToast`
 - `FeedbackModal`
+- `useFeedbackReport(options)` — headless state and submit for building your own modal UI
 - `ModalCloseButton`
 - `useIsMobile(breakpoint?)`
+- `FEEDBACK_REPORT_TYPES`, `getBrowserMetadata`, `getDeviceMetadata`, `sanitizeClientInput` (helpers used by the report flow)
 
 Type exports:
 
-- `UseVersionPollOptions`
+- `UseVersionPollOptions`, `UseVersionPollSystemNotificationOptions`
 - `UpdateAvailableToastProps`
 - `FeedbackModalProps`
+- `UseFeedbackReportOptions`, `UseFeedbackReportResult`, `FeedbackReportType`
 - `ModalCloseButtonProps`
 
 ### `snuggly-nudger/server`
@@ -103,7 +106,39 @@ useVersionPoll(currentVersion, {
 });
 ```
 
-While the tab is **hidden**, scheduled interval polls are skipped; an extra check still runs when the tab becomes visible again. No need to wake up the network just because someone left a tab open next to twelve others.
+While the tab is **hidden**, scheduled interval polls are skipped by default; an extra check still runs when the tab becomes visible again. No need to wake up the network just because someone left a tab open next to twelve others.
+
+### Headless update notification (`onUpdateAvailable` and system notifications)
+
+`useVersionPoll` already exposes `updateAvailable` / `dismissUpdate` for your own UI. For a **push-style** hook without `UpdateAvailableToast`, pass **`onUpdateAvailable`** — it runs **once per newly detected** deployed version (not on every poll tick):
+
+```ts
+useVersionPoll(__APP_VERSION__, {
+  onUpdateAvailable: (deployed) => {
+    // e.g. show your design-system toast, Sonner, etc.
+    toast.message(`v${deployed} is live — refresh to update.`);
+  },
+});
+```
+
+To also fire a **browser/OS notification** while the tab is in the background, enable **`systemNotification`**. That turns on **background polling** automatically (so a new deploy can be noticed when the tab is hidden). You must obtain permission first (usually from a user gesture):
+
+```ts
+// e.g. after the user clicks "Enable notifications"
+await Notification.requestPermission();
+
+useVersionPoll(__APP_VERSION__, {
+  systemNotification: {
+    title: 'Update available',
+    body: (v) => `v${v} is deployed. Refresh when you are ready.`,
+    when: 'hidden', // default: only notify when the tab is not focused (avoids doubling your in-app toast)
+  },
+});
+```
+
+Use `systemNotification: true` for the same defaults as the pre-built toast copy. Set **`when: 'always'`** if you want a system notification even when the tab is visible.
+
+To poll in the background **without** system notifications (for example to run `onUpdateAvailable` while hidden), set **`pollWhileHidden: true`**.
 
 ### Lazy-loading `FeedbackModal` (Next.js)
 
@@ -117,6 +152,66 @@ const FeedbackModal = dynamic(
   { ssr: false }
 );
 ```
+
+### Composable / headless `useFeedbackReport`
+
+`FeedbackModal` is a pre-styled default. When you want the same fields, metadata toggles, and `POST` payload behavior inside **your own** dialog (design system, Radix, MUI, etc.), use `useFeedbackReport`:
+
+```tsx
+import type { FeedbackReportType } from 'snuggly-nudger/client';
+import { useFeedbackReport } from 'snuggly-nudger/client/useFeedbackReport';
+
+declare const __APP_VERSION__: string;
+
+export function MyFeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const fr = useFeedbackReport({
+    version: __APP_VERSION__,
+    appMetadata: { route: typeof window !== 'undefined' ? window.location.pathname : '' },
+    onSubmitSuccess: () => onOpenChange(false),
+  });
+
+  if (!open) return null;
+
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby={fr.titleId}>
+      <h2 id={fr.titleId}>Send report</h2>
+      <select
+        value={fr.type}
+        onChange={(e) => fr.setType(e.target.value as FeedbackReportType)}
+      >
+        <option value="feedback">Feedback</option>
+        <option value="bug">Bug</option>
+        <option value="other">Other</option>
+      </select>
+      <textarea value={fr.message} onChange={(e) => fr.setMessage(e.target.value)} maxLength={1000} />
+      {fr.hasAppMetadata && (
+        <label>
+          <input type="checkbox" checked={fr.includeApp} onChange={(e) => fr.setIncludeApp(e.target.checked)} />
+          Include app context
+        </label>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          checked={fr.includeBrowser}
+          onChange={(e) => fr.setIncludeBrowser(e.target.checked)}
+        />
+        Browser
+      </label>
+      <label>
+        <input type="checkbox" checked={fr.includeDevice} onChange={(e) => fr.setIncludeDevice(e.target.checked)} />
+        Device
+      </label>
+      <button type="button" disabled={fr.submitting || !fr.canSubmit} onClick={() => void fr.submit()}>
+        {fr.submitting ? 'Sending…' : 'Send'}
+      </button>
+      {fr.statusText && <p role="status">{fr.statusText}</p>}
+    </div>
+  );
+}
+```
+
+Wire `reportEndpoint` if your app uses something other than the default `/api/report`. Use `fr.previewJson`, `fr.showPreview`, and `fr.togglePreview` if you want the same JSON preview behavior as the built-in modal.
 
 ## Server Usage
 

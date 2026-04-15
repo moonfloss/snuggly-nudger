@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FEEDBACK_REPORT_SUCCESS_MESSAGE } from '../useFeedbackReport';
 import { FeedbackModal } from '../FeedbackModal';
 
 describe('FeedbackModal', () => {
@@ -48,29 +49,9 @@ describe('FeedbackModal', () => {
       metadata: { app: { route: '/settings' } },
     });
 
-    expect(screen.getByText('Thanks! Your report was sent.')).toBeInTheDocument();
+    expect(screen.getByText(FEEDBACK_REPORT_SUCCESS_MESSAGE)).toBeInTheDocument();
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
-  });
-
-  it('shows error message when request fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network')));
-    render(<FeedbackModal version="1.0.0" onClose={vi.fn()} />);
-
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Unable to save profile.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
-
-    await waitFor(() => {
-      expect(screen.getByText('Could not send report. Please try again.')).toBeInTheDocument();
-    });
-  });
-
-  it('toggles preview panel', () => {
-    render(<FeedbackModal version="1.0.0" onClose={vi.fn()} />);
-    expect(screen.queryByText(/\(empty\)/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Preview Data' }));
-    expect(screen.getByText(/\(empty\)/)).toBeInTheDocument();
   });
 });

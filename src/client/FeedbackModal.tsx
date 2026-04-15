@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { ModalCloseButton } from './ModalCloseButton';
-import { useIsMobile } from './useIsMobile';
-
-type FeedbackType = 'feedback' | 'bug' | 'other';
+import { FEEDBACK_REPORT_SUCCESS_MESSAGE, useFeedbackReport } from './useFeedbackReport';
 
 export interface FeedbackModalProps {
   version: string;
@@ -12,43 +10,6 @@ export interface FeedbackModalProps {
   onClose: () => void;
 }
 
-function getBrowserMetadata(): Record<string, unknown> {
-  if (typeof navigator === 'undefined') return {};
-  const isMobile =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 640px)').matches
-      : false;
-  return {
-    userAgent: navigator.userAgent,
-    language: navigator.language,
-    languages: Array.isArray(navigator.languages) ? [...navigator.languages] : [],
-    platform: navigator.platform,
-    isMobile,
-    maxTouchPoints: navigator.maxTouchPoints ?? 0,
-  };
-}
-
-function getDeviceMetadata(): Record<string, unknown> {
-  if (typeof window === 'undefined' || typeof screen === 'undefined') return {};
-  return {
-    viewportWidth: window.innerWidth,
-    viewportHeight: window.innerHeight,
-    screenWidth: screen.width,
-    screenHeight: screen.height,
-    devicePixelRatio: window.devicePixelRatio ?? 1,
-  };
-}
-
-function sanitizeClientInput(value: string): string {
-  const withoutControl = Array.from(value)
-    .filter((ch) => {
-      const code = ch.codePointAt(0) ?? 0;
-      return code >= 32 && code !== 127;
-    })
-    .join('');
-  return withoutControl.slice(0, 1000);
-}
-
 export function FeedbackModal({
   version,
   appMetadata,
@@ -56,66 +17,45 @@ export function FeedbackModal({
   reportEndpoint = '/api/report',
   onClose,
 }: FeedbackModalProps) {
-  const [type, setType] = useState<FeedbackType>('bug');
-  const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [statusText, setStatusText] = useState<string | null>(null);
-  const [includeApp, setIncludeApp] = useState(true);
-  const [includeBrowser, setIncludeBrowser] = useState(false);
-  const [includeDevice, setIncludeDevice] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const isMobile = useIsMobile();
-  const remaining = useMemo(() => 1000 - message.length, [message.length]);
-  const sanitizedMessage = useMemo(() => sanitizeClientInput(message).trim(), [message]);
+  const fr = useFeedbackReport({
+    version,
+    appMetadata,
+    reportEndpoint,
+  });
 
-  const metadata = useMemo(() => {
-    const parts: {
-      app?: Record<string, unknown>;
-      browser?: Record<string, unknown>;
-      device?: Record<string, unknown>;
-    } = {};
-    if (includeApp && appMetadata) parts.app = appMetadata;
-    if (includeBrowser) parts.browser = getBrowserMetadata();
-    if (includeDevice) parts.device = getDeviceMetadata();
-    return Object.keys(parts).length > 0 ? parts : undefined;
-  }, [includeApp, includeBrowser, includeDevice, appMetadata]);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-  const requestBody = useMemo(() => {
-    const body: Record<string, unknown> = {
-      type,
-      message: sanitizedMessage || '(empty)',
-      version,
-    };
-    if (metadata) body.metadata = metadata;
-    return body;
-  }, [type, sanitizedMessage, version, metadata]);
+  useEffect(() => {
+    if (fr.statusText !== FEEDBACK_REPORT_SUCCESS_MESSAGE) return;
+    const id = window.setTimeout(() => onCloseRef.current(), 700);
+    return () => window.clearTimeout(id);
+  }, [fr.statusText]);
 
-  const canSubmit = sanitizedMessage.length > 0;
+  const {
+    titleId,
+    type,
+    setType,
+    message,
+    setMessage,
+    submitting,
+    statusText,
+    includeApp,
+    setIncludeApp,
+    includeBrowser,
+    setIncludeBrowser,
+    includeDevice,
+    setIncludeDevice,
+    showPreview,
+    togglePreview,
+    isMobile,
+    canSubmit,
+    remainingChars,
+    previewJson,
+    hasAppMetadata,
+    submit,
+  } = fr;
 
-  const submit = async () => {
-    if (!canSubmit || submitting) return;
-
-    setSubmitting(true);
-    setStatusText(null);
-    const body: Record<string, unknown> = { ...requestBody, message: sanitizedMessage };
-
-    try {
-      const res = await fetch(reportEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error('Failed to send');
-      setStatusText('Thanks! Your report was sent.');
-      setTimeout(() => onClose(), 700);
-    } catch {
-      setStatusText('Could not send report. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const previewJson = JSON.stringify(requestBody, null, 2);
   const codeBlockStyle = {
     margin: 0,
     fontSize: 11,
@@ -135,7 +75,7 @@ export function FeedbackModal({
         }}
       >
         <span
-          id="snuggly-nudger-feedback-title"
+          id={titleId}
           style={{ color: '#00ffcc', fontSize: 14, fontWeight: 'bold' }}
         >
           Send report
@@ -182,7 +122,7 @@ export function FeedbackModal({
 
       <textarea
         value={message}
-        onChange={(e) => setMessage(sanitizeClientInput(e.target.value))}
+        onChange={(e) => setMessage(e.target.value)}
         placeholder={type === 'other' ? 'Please explain...' : 'Tell us what happened...'}
         maxLength={1000}
         rows={7}
@@ -206,7 +146,7 @@ export function FeedbackModal({
         <div style={{ fontSize: 11, color: '#789', marginBottom: 8 }}>
           Include Data for Debugging Purposes (Optional):
         </div>
-        {appMetadata && (
+        {hasAppMetadata && (
           <label style={{ display: 'block', fontSize: 12, color: '#bbb', marginBottom: 6 }}>
             <input
               type="checkbox"
@@ -247,11 +187,11 @@ export function FeedbackModal({
           marginTop: 8,
         }}
       >
-        <span style={{ fontSize: 11, color: '#667' }}>{remaining} chars left</span>
+        <span style={{ fontSize: 11, color: '#667' }}>{remainingChars} chars left</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button
             type="button"
-            onClick={() => setShowPreview(!showPreview)}
+            onClick={togglePreview}
             style={{
               background: '#1a1a30',
               border: '1px solid #2a2a50',
@@ -267,7 +207,7 @@ export function FeedbackModal({
           </button>
           <button
             type="button"
-            onClick={submit}
+            onClick={() => void submit()}
             disabled={submitting || !canSubmit}
             style={{
               background: submitting || !canSubmit ? '#111325' : '#142235',
@@ -341,7 +281,7 @@ export function FeedbackModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="snuggly-nudger-feedback-title"
+        aria-labelledby={titleId}
         style={innerStyle}
         onClick={(e) => e.stopPropagation()}
       >
