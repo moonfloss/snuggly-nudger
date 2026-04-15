@@ -1,6 +1,6 @@
 {
   "name": "snuggly-nudger",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Reusable client and server utilities for update notifications and in-app feedback reporting.",
   "license": "MIT",
   "author": "moonfloss",
